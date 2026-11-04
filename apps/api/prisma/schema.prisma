@@ -24,8 +24,10 @@ enum QuestionType {
 model Teacher {
   id           String        @id @default(cuid())
   email        String        @unique
-  passwordHash String
+  /// Null når brugeren kun logger ind via Mercantec Auth
+  passwordHash String?
   name         String
+  /// Mercantec Auth JWT `sub` (GUID)
   externalId   String?       @unique
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt

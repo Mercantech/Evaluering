@@ -1,41 +1,58 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
-import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
-import { LoginDto } from './dto/login.dto';
-import { RegisterDto } from './dto/register.dto';
+import { MercantecJwtPayload } from './mercantec-jwt';
 
 @Injectable()
 export class AuthService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly jwtService: JwtService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
-  async login(dto: LoginDto) {
-    const teacher = await this.prisma.teacher.findUnique({
-      where: { email: dto.email.toLowerCase() },
+  async ensureFromClaims(payload: MercantecJwtPayload) {
+    const authSub = payload.sub?.trim();
+    if (!authSub) {
+      throw new UnauthorizedException('JWT mangler sub');
+    }
+
+    const email =
+      (payload.email?.trim().toLowerCase() ||
+        `${authSub}@users.auth.mercantec.tech`) as string;
+    const name =
+      payload.name?.trim() ||
+      payload.email?.split('@')[0] ||
+      'Underviser';
+
+    const existing = await this.prisma.teacher.findUnique({
+      where: { externalId: authSub },
     });
-    if (!teacher) {
-      throw new UnauthorizedException('Ugyldig e-mail eller adgangskode');
-    }
-    const ok = await bcrypt.compare(dto.password, teacher.passwordHash);
-    if (!ok) {
-      throw new UnauthorizedException('Ugyldig e-mail eller adgangskode');
-    }
-    return this.tokenResponse(teacher.id, teacher.email, teacher.name);
-  }
 
-  async register(dto: RegisterDto) {
-    const passwordHash = await bcrypt.hash(dto.password, 10);
-    const teacher = await this.prisma.teacher.create({
+    if (existing) {
+      if (existing.email !== email || existing.name !== name) {
+        return this.prisma.teacher.update({
+          where: { id: existing.id },
+          data: { email, name },
+        });
+      }
+      return existing;
+    }
+
+    // Genbrug lokal række hvis e-mail allerede findes (migration fra password-login)
+    const byEmail = await this.prisma.teacher.findUnique({
+      where: { email },
+    });
+    if (byEmail && !byEmail.externalId) {
+      return this.prisma.teacher.update({
+        where: { id: byEmail.id },
+        data: { externalId: authSub, name },
+      });
+    }
+
+    return this.prisma.teacher.create({
       data: {
-        email: dto.email.toLowerCase(),
-        name: dto.name,
-        passwordHash,
+        email,
+        name,
+        externalId: authSub,
+        passwordHash: null,
       },
     });
-    return this.tokenResponse(teacher.id, teacher.email, teacher.name);
   }
 
   async me(teacherId: string) {
@@ -49,17 +66,5 @@ export class AuthService {
         createdAt: true,
       },
     });
-  }
-
-  private tokenResponse(id: string, email: string, name: string) {
-    const accessToken = this.jwtService.sign({
-      sub: id,
-      email,
-      name,
-    });
-    return {
-      accessToken,
-      teacher: { id, email, name },
-    };
   }
 }

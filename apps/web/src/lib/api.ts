@@ -1,11 +1,14 @@
+import { clearToken, getToken, setTokens } from '@/lib/auth';
+import { refreshMercantecTokens } from '@/lib/mercantecAuth';
+
 /** Browser-kald: samme origin via /api (nginx/Next rewrite → Nest). */
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/$/, '');
-
 
 export type Teacher = {
   id: string;
   email: string;
   name: string;
+  externalId?: string | null;
 };
 
 export type EvaluationStatus = 'DRAFT' | 'OPEN' | 'CLOSED';
@@ -181,17 +184,28 @@ async function request<T>(
   path: string,
   options: RequestInit = {},
   token?: string | null,
+  didRefresh = false,
 ): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set('Content-Type', 'application/json');
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`);
+  const bearer = token === undefined ? getToken() : token;
+  if (bearer) {
+    headers.set('Authorization', `Bearer ${bearer}`);
   }
 
   const res = await fetch(`${API_URL}${path}`, {
     ...options,
     headers,
   });
+
+  if (res.status === 401 && !didRefresh && bearer) {
+    const next = await refreshMercantecTokens();
+    if (next) {
+      setTokens(next);
+      return request<T>(path, options, next, true);
+    }
+    clearToken();
+  }
 
   if (!res.ok) {
     let message = 'Noget gik galt';
@@ -216,13 +230,7 @@ async function request<T>(
 }
 
 export const api = {
-  login(email: string, password: string) {
-    return request<{ accessToken: string; teacher: Teacher }>('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password }),
-    });
-  },
-  me(token: string) {
+  me(token?: string) {
     return request<Teacher>('/auth/me', {}, token);
   },
   listEvaluations(token: string) {

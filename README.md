@@ -37,12 +37,11 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
 
 > Porte: **3080** (web), **3081** (api), **5433** (postgres).
 
-### Demo-underviser (seed)
+### Underviser-login
 
-- E-mail: `underviser@eval.local`
-- Adgangskode: `changeme123`
+Log ind via **Mercantec Auth** (`client_id=evaluering`) — knappen på `/login` sender dig til `auth.mercantec.tech` (authorization code + PKCE).
 
-Skift værdierne i `.env` før produktion — især `JWT_SECRET` og `SEED_TEACHER_PASSWORD`.
+Redirect-URI’er: `/auth/callback` på localhost:3000, `eval.mercantec.tech` og `eval.mags.dk`.
 
 ## Dokploy / produktion
 
@@ -56,8 +55,9 @@ Kræver:
 1. Cloudflare: `eval.mercantec.tech` (+ evt. `*.mercantec.tech`) og `eval.mags.dk` → tunnel
 2. Tunnel ingress → Traefik (`localhost:80`)
 3. Eksternt Docker-netværk: `dokploy-network`
-4. Hemmeligheder i miljøet: `JWT_SECRET`, DB-password, `OPENAI_API_KEY` / `AI_API_KEY`
-5. DNS: begge hostnames (`eval.mercantec.tech` og `eval.mags.dk`) skal pege ind via Cloudflare-tunnel → Traefik
+4. Miljø: `AUTH_ISSUER` / `AUTH_AUDIENCE` / `JWKS_URI`, `NEXT_PUBLIC_AUTH_CLIENT_ID`, DB-password, `OPENAI_API_KEY` / `AI_API_KEY`
+5. Auth `Cors:SpaOrigins` skal indeholde app-origins (localhost + prod-domæner)
+6. DNS: begge hostnames skal pege ind via Cloudflare-tunnel → Traefik
 
 ## Brug (V1)
 
@@ -104,4 +104,4 @@ Til API på host: sæt `DATABASE_URL=postgresql://evaluering:evaluering@localhos
 - Klasse = label (ingen klasselister endnu)
 - Spørgsmålstyper: skala (matrix), fri tekst, enkelt-/flervalg, ja/nej
 - Skabeloner til genbrug på tværs af hold
-- Stub-login til underviser (klar til ekstern auth-platform senere via `Teacher.externalId`)
+- Underviser-login via Mercantec Auth (PKCE); `Teacher.externalId` = JWT `sub`

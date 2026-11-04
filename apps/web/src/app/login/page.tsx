@@ -1,29 +1,20 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { api } from '@/lib/api';
-import { setToken } from '@/lib/auth';
+import { startMercantecLogin } from '@/lib/mercantecAuth';
 
 export default function LoginPage() {
-  const router = useRouter();
-  const [email, setEmail] = useState('underviser@eval.local');
-  const [password, setPassword] = useState('changeme123');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function onLogin() {
     setLoading(true);
     setError('');
     try {
-      const result = await api.login(email, password);
-      setToken(result.accessToken);
-      router.push('/dashboard');
+      await startMercantecLogin();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login mislykkedes');
-    } finally {
+      setError(err instanceof Error ? err.message : 'Kunne ikke starte login');
       setLoading(false);
     }
   }
@@ -38,35 +29,24 @@ export default function LoginPage() {
       <section className="hero-join">
         <div>
           <h1>Underviser-login</h1>
-          <p>Midlertidig login indtil underviser-auth kobles på.</p>
+          <p>
+            Log ind med Mercantec Auth (skolemail, Google, passkey m.m.).
+          </p>
         </div>
-        <form className="panel stack" onSubmit={onSubmit}>
-          <div className="field">
-            <label htmlFor="email">E-mail</label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="password">Adgangskode</label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={6}
-            />
-          </div>
+        <div className="panel stack">
           {error ? <div className="error">{error}</div> : null}
-          <button className="btn" type="submit" disabled={loading}>
-            {loading ? 'Logger ind…' : 'Log ind'}
+          <button
+            className="btn"
+            type="button"
+            disabled={loading}
+            onClick={() => void onLogin()}
+          >
+            {loading ? 'Sender dig til login…' : 'Log ind med Mercantec'}
           </button>
-        </form>
+          <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
+            Du sendes til auth.mercantec.tech og tilbage hertil efter login.
+          </p>
+        </div>
       </section>
     </main>
   );
