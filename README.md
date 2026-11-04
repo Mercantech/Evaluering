@@ -55,7 +55,7 @@ Kræver:
 1. Cloudflare: `eval.mercantec.tech` (+ evt. `*.mercantec.tech`) og `eval.mags.dk` → tunnel
 2. Tunnel ingress → Traefik (`localhost:80`)
 3. Eksternt Docker-netværk: `dokploy-network`
-4. Miljø: `AUTH_ISSUER` / `AUTH_AUDIENCE` / `JWKS_URI`, `NEXT_PUBLIC_AUTH_CLIENT_ID`, DB-password, `OPENAI_API_KEY` / `AI_API_KEY`
+4. Miljø: `AUTH_ISSUER` / `AUTH_AUDIENCE` / `JWKS_URI`, `NEXT_PUBLIC_AUTH_CLIENT_ID`, `API_INTERNAL_URL=http://evaluering-api:3001`, DB-password, `OPENAI_API_KEY` / `AI_API_KEY`
 5. Auth `Cors:SpaOrigins` skal indeholde app-origins (localhost + prod-domæner)
 6. DNS: begge hostnames skal pege ind via Cloudflare-tunnel → Traefik
 

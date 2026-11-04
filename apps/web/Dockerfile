@@ -8,7 +8,7 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ARG NEXT_PUBLIC_API_URL=/api
-ARG API_INTERNAL_URL=http://api:3001
+ARG API_INTERNAL_URL=http://evaluering-api:3001
 ARG NEXT_PUBLIC_AUTH_CLIENT_ID=evaluering
 ARG NEXT_PUBLIC_AUTH_ISSUER=https://auth.mercantec.tech
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
@@ -23,7 +23,7 @@ ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 # Runtime rewrite target (samme i compose)
-ARG API_INTERNAL_URL=http://api:3001
+ARG API_INTERNAL_URL=http://evaluering-api:3001
 ENV API_INTERNAL_URL=$API_INTERNAL_URL
 ARG NEXT_PUBLIC_API_URL=/api
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
