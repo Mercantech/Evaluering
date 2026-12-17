@@ -1,16 +1,6 @@
-# Dokploy-deploy: docker compose up -d --build
-#
-# Routing (Mercantec — samme mønster som øvrige Mercantec-apps):
-#   1. Cloudflare: *.mercantec.tech (wildcard CNAME → tunnel) + eval.mags.dk
-#   2. Tunnel ingress: → http://localhost:80
-#   3. Traefik (Dokploy): Host(`eval.mercantec.tech` | `eval.mags.dk`) → web:3000
-#
-# Kun frontend er eksponeret via Traefik. api + db er kun internt.
-# Browser kalder /api/* → Next.js rewrite → http://evaluering-api:3001/*
-# (unik alias — undgå DNS-kollision med andre stacks' `api` på dokploy-network)
-#
-# Lokal udvikling med host-porte:
-#   docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+# Produktion betjener gamle links og allerede åbnede elevformularer.
+# LUP har overtaget alle data og skriverettigheder. Den oprindelige
+# Postgres-volume bevares til gendannelse på sit eget private net.
 
 services:
   db:
@@ -35,58 +25,13 @@ services:
       timeout: 5s
       retries: 10
 
-  api:
-    build:
-      context: ./apps/api
-      dockerfile: Dockerfile
-    restart: unless-stopped
-    environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql://evaluering:evaluering@evaluering-db:5432/evaluering?schema=public}
-      API_PORT: ${API_PORT:-3001}
-      AUTH_ISSUER: ${AUTH_ISSUER:-https://auth.mercantec.tech}
-      AUTH_AUDIENCE: ${AUTH_AUDIENCE:-mercantec-apps}
-      JWKS_URI: ${JWKS_URI:-https://auth.mercantec.tech/.well-known/jwks.json}
-      SEED_TEACHER_EMAIL: ${SEED_TEACHER_EMAIL:-underviser@eval.local}
-      SEED_TEACHER_PASSWORD: ${SEED_TEACHER_PASSWORD:-changeme123}
-      SEED_TEACHER_NAME: ${SEED_TEACHER_NAME:-Demo Underviser}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      AI_API_KEY: ${AI_API_KEY:-}
-      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
-    networks:
-      internal:
-        aliases: ['evaluering-api']
-    depends_on:
-      db:
-        condition: service_healthy
-    healthcheck:
-      test: ['CMD', 'curl', '-f', 'http://127.0.0.1:3001/health']
-      interval: 10s
-      timeout: 5s
-      retries: 6
-      start_period: 40s
-
   web:
     build:
-      context: ./apps/web
+      context: ./apps/redirect
       dockerfile: Dockerfile
-      args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/api}
-        NEXT_PUBLIC_EVAL_SHARE_BASE_URL: ${NEXT_PUBLIC_EVAL_SHARE_BASE_URL:-}
-        API_INTERNAL_URL: ${API_INTERNAL_URL:-http://evaluering-api:3001}
-        NEXT_PUBLIC_AUTH_CLIENT_ID: ${NEXT_PUBLIC_AUTH_CLIENT_ID:-evaluering}
-        NEXT_PUBLIC_AUTH_ISSUER: ${NEXT_PUBLIC_AUTH_ISSUER:-https://auth.mercantec.tech}
     restart: unless-stopped
-    environment:
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/api}
-      API_INTERNAL_URL: ${API_INTERNAL_URL:-http://evaluering-api:3001}
-      NEXT_PUBLIC_AUTH_CLIENT_ID: ${NEXT_PUBLIC_AUTH_CLIENT_ID:-evaluering}
-      NEXT_PUBLIC_AUTH_ISSUER: ${NEXT_PUBLIC_AUTH_ISSUER:-https://auth.mercantec.tech}
-    depends_on:
-      api:
-        condition: service_healthy
     networks:
       - dokploy-network
-      - internal
     labels:
       - traefik.enable=true
       - traefik.docker.network=dokploy-network
@@ -100,7 +45,7 @@ services:
       - traefik.http.routers.evaluering-mags.service=evaluering
       - traefik.http.services.evaluering.loadbalancer.server.port=3000
     healthcheck:
-      test: ['CMD', 'curl', '-f', 'http://127.0.0.1:3000/']
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1))"]
       interval: 10s
       timeout: 5s
       retries: 6

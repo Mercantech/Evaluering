@@ -1,8 +1,8 @@
 # Eval Platform
 
-Neutral evalueringsplatform – anonymt Forms-agtigt værktøj til undervisere og elever.
+Evalueringer ligger nu på LUP. Elever åbner [lup.dk/eval](https://lup.dk/eval) uden login. Undervisere og administratorer finder egne evalueringer, fælles skabeloner og resultater på [lup.dk/teacher/eval](https://lup.dk/teacher/eval).
 
-## Stack
+## Den oprindelige app til lokal udvikling
 
 - **Frontend:** Next.js (`apps/web`)
 - **Backend:** NestJS + Prisma (`apps/api`)
@@ -14,7 +14,7 @@ Neutral evalueringsplatform – anonymt Forms-agtigt værktøj til undervisere o
 - https://eval.mercantec.tech
 - https://eval.mags.dk
 
-Begge peger på samme app via to Traefik-routere. Kun frontend eksponeres; API og database er interne. Browseren kalder `/api/*`, som Next.js rewriter til API-containeren.
+Begge peger på `apps/redirect`. Tjenesten sender gamle elevlinks, lærersider og dybe links til deres nye adresser. Allerede åbne elevformularer kan stadig sende svar til LUP gennem de to anonyme API-ruter. Det gamle lærer-API er lukket. Den private database og dens volume er bevaret til gendannelse.
 
 ## Hurtig start (lokalt)
 
@@ -55,9 +55,9 @@ Kræver:
 1. Cloudflare: `eval.mercantec.tech` (+ evt. `*.mercantec.tech`) og `eval.mags.dk` → tunnel
 2. Tunnel ingress → Traefik (`localhost:80`)
 3. Eksternt Docker-netværk: `dokploy-network`
-4. Miljø: `AUTH_ISSUER` / `AUTH_AUDIENCE` / `JWKS_URI`, `NEXT_PUBLIC_AUTH_CLIENT_ID`, `API_INTERNAL_URL=http://evaluering-api:3001`, DB-password, `OPENAI_API_KEY` / `AI_API_KEY`
-5. Auth `Cors:SpaOrigins` skal indeholde app-origins (localhost + prod-domæner)
-6. DNS: begge hostnames skal pege ind via Cloudflare-tunnel → Traefik
+4. Bevar Postgres-konfigurationen og den eksisterende volume. Webtjenesten har ingen adgang til dem.
+
+Kør `node --test apps/redirect/server.test.mjs` for at afprøve viderestilling og anonyme svar med simuleret LUP-API.
 
 ## Brug (V1)
 
@@ -76,7 +76,7 @@ Kræver:
 1. Gå til [lup.dk/eval](https://lup.dk/eval) og indtast koden, eller åbn det delte link
 2. Besvar anonymt og send
 
-Delingslinks og QR-koder peger som standard på `https://lup.dk/eval/KODE`. Gamle links til `/s/KODE` virker fortsat. Begge elevsider bruger samme evaluering og gemmer svar samme sted.
+Delingslinks og QR-koder peger som standard på `https://lup.dk/eval/KODE`. Gamle links til `/s/KODE` åbner samme evaluering på LUP.
 
 Lokalt bruger `npm run dev` og `docker-compose.local.yml` den lokale `/s/KODE`. Sæt `NEXT_PUBLIC_EVAL_SHARE_BASE_URL` til en anden basisadresse uden kode for at teste fx en lokal LUP. Next.js indbygger adressen ved build, så genbyg web efter ændringer.
 
