@@ -13,6 +13,9 @@ services:
       - '3081:3001'
 
   web:
+    build:
+      args:
+        NEXT_PUBLIC_EVAL_SHARE_BASE_URL: ${NEXT_PUBLIC_EVAL_SHARE_BASE_URL:-/s}
     ports:
       - '3080:3000'
     # Traefik-labels er harmløse lokalt; netværket oprettes som almindeligt bridge

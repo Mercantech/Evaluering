@@ -71,6 +71,7 @@ services:
       dockerfile: Dockerfile
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/api}
+        NEXT_PUBLIC_EVAL_SHARE_BASE_URL: ${NEXT_PUBLIC_EVAL_SHARE_BASE_URL:-}
         API_INTERNAL_URL: ${API_INTERNAL_URL:-http://evaluering-api:3001}
         NEXT_PUBLIC_AUTH_CLIENT_ID: ${NEXT_PUBLIC_AUTH_CLIENT_ID:-evaluering}
         NEXT_PUBLIC_AUTH_ISSUER: ${NEXT_PUBLIC_AUTH_ISSUER:-https://auth.mercantec.tech}

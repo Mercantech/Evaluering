@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
@@ -11,6 +11,7 @@ import {
   SectionInput,
 } from '@/lib/api';
 import { getToken } from '@/lib/auth';
+import { evaluationShareUrl } from '@/lib/shareUrl';
 import {
   DEFAULT_LIKERT_4,
   DEFAULT_LIKERT_5,
@@ -94,10 +95,7 @@ export default function EvaluationBuilderPage() {
     }
   }
 
-  const shareUrl = useMemo(() => {
-    if (!evaluation || typeof window === 'undefined') return '';
-    return `${window.location.origin}/s/${evaluation.code}`;
-  }, [evaluation]);
+  const shareUrl = evaluationShareUrl(evaluation?.code);
 
   function applyEvaluation(data: Evaluation) {
     setEvaluation(data);

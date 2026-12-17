@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { api, Evaluation } from '@/lib/api';
 import { getToken } from '@/lib/auth';
+import { evaluationShareUrl } from '@/lib/shareUrl';
 import { ShareQr } from '@/components/ShareQr';
 
 export default function PresentPage() {
@@ -16,10 +17,7 @@ export default function PresentPage() {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
 
-  const shareUrl = useMemo(() => {
-    if (!evaluation || typeof window === 'undefined') return '';
-    return `${window.location.origin}/s/${evaluation.code}`;
-  }, [evaluation]);
+  const shareUrl = evaluationShareUrl(evaluation?.code);
 
   const refresh = useCallback(async () => {
     const token = getToken();

@@ -67,14 +67,18 @@ Kræver:
 2. Opret evaluering – gerne fra en **skabelon** (Midtvejs / Slutevaluering)
 3. Tilpas titel, klasse-label og spørgsmål til holdet
 4. Åbn evalueringen for svar
-5. Del **kode** eller **link** (`/s/KODE`)
+5. Del **kode**, **link** eller **QR-kode** fra redigering eller præsentation
 6. Se resultater under **Samlet** og **Enkelte**
 7. Under **Skabeloner** kan du redigere fælles skabeloner eller gemme en hold-evaluering som ny skabelon
 
 ### Elev
 
-1. Gå til forsiden og indtast kode, eller åbn det delte link
+1. Gå til [lup.dk/eval](https://lup.dk/eval) og indtast koden, eller åbn det delte link
 2. Besvar anonymt og send
+
+Delingslinks og QR-koder peger som standard på `https://lup.dk/eval/KODE`. Gamle links til `/s/KODE` virker fortsat. Begge elevsider bruger samme evaluering og gemmer svar samme sted.
+
+Lokalt bruger `npm run dev` og `docker-compose.local.yml` den lokale `/s/KODE`. Sæt `NEXT_PUBLIC_EVAL_SHARE_BASE_URL` til en anden basisadresse uden kode for at teste fx en lokal LUP. Next.js indbygger adressen ved build, så genbyg web efter ændringer.
 
 ### Skabeloner
 
